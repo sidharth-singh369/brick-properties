@@ -556,14 +556,14 @@ function App() {
                 value={sortOrder}
                 onChange={(event) => setSortOrder(event.target.value)}
                 style={{
-                  width: '120px',
+                  width: '150px',
                   padding: '7px 8px',
                   border: '1px solid rgba(195, 161, 106, 0.45)',
                   borderRadius: '4px',
                   background: '#172A3A',
                   color: '#F6F4EF',
                   fontFamily: 'inherit',
-                  fontSize: '11px',
+                  fontSize: '12px',
                   cursor: 'pointer',
                 }}
               >
@@ -802,10 +802,23 @@ function App() {
             <a href="#contact">Contact</a>
           </div>
 
-          <div className="footer-column">
+          <div className="footer-column footer-contact">
             <h3>Get in touch</h3>
             <p>Delhi NCR, India</p>
-            <p>Business contact details to be added.</p>
+            <a href="tel:+918168024546" aria-label="Call BRICK at +91 81680 24546">
+              +91 81680 24546
+            </a>
+            <a
+              href="https://wa.me/918168024546"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Chat with BRICK on WhatsApp"
+            >
+              WhatsApp us ↗
+            </a>
+            <a href="mailto:Abhishekgujjarr0002@gmail.com">
+              Abhishekgujjarr0002@gmail.com
+            </a>
           </div>
         </div>
 
