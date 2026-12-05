@@ -30,6 +30,12 @@ function Admin() {
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [recoveryMode, setRecoveryMode] = useState(
+    new URLSearchParams(window.location.search).get('mode') === 'recovery'
+  );
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [recoveryPasswordConfirm, setRecoveryPasswordConfirm] = useState('');
+  const [recoveryNotice, setRecoveryNotice] = useState('');
   const [error, setError] = useState('');
   const [properties, setProperties] = useState([]);
   const [loadingProperties, setLoadingProperties] = useState(false);
@@ -67,8 +73,14 @@ function Admin() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true);
+        setRecoveryNotice('');
+        setError('');
+      }
     });
 
     return () => {
@@ -131,15 +143,73 @@ function Admin() {
   async function handleLogin(event) {
     event.preventDefault();
     setError('');
+    setRecoveryNotice('');
 
     const { error: loginError } = await supabase.auth.signInWithPassword({
-      email,
+      email: email.trim(),
       password,
     });
 
     if (loginError) {
       setError(loginError.message);
     }
+  }
+
+  async function handleForgotPassword() {
+    setError('');
+    setRecoveryNotice('');
+
+    if (!email.trim()) {
+      setError('Enter your account email address first, then select Forgot password.');
+      return;
+    }
+
+    const redirectTo = `${window.location.origin}/admin?mode=recovery`;
+
+    const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(
+      email.trim(),
+      { redirectTo }
+    );
+
+    if (recoveryError) {
+      setError(recoveryError.message);
+      return;
+    }
+
+    setRecoveryNotice(
+      'If an account exists for this email, Supabase will send a password reset link. Open that email on this device and follow the link to return here.'
+    );
+  }
+
+  async function handleUpdatePassword(event) {
+    event.preventDefault();
+    setError('');
+    setRecoveryNotice('');
+
+    if (recoveryPassword.length < 8) {
+      setError('Please choose a password with at least 8 characters.');
+      return;
+    }
+
+    if (recoveryPassword !== recoveryPasswordConfirm) {
+      setError('The two passwords do not match.');
+      return;
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: recoveryPassword,
+    });
+
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+
+    setRecoveryPassword('');
+    setRecoveryPasswordConfirm('');
+    setRecoveryMode(false);
+    window.history.replaceState({}, document.title, '/admin');
+    setRecoveryNotice('Your password has been updated. You can now use it to sign in.');
   }
 
   async function handleLogout() {
@@ -370,6 +440,71 @@ function Admin() {
     return <div className="admin-loading">Loading BRICK Admin...</div>;
   }
 
+  if (recoveryMode) {
+    return (
+      <div className="admin-login-page">
+        <div className="admin-login-card">
+          <a href="/" className="admin-logo">
+            BRICK<span>.</span>
+          </a>
+
+          <p className="admin-eyebrow">ACCOUNT SECURITY</p>
+          <h1>Set a new password.</h1>
+          <p className="admin-subtitle">
+            Choose a new password for your BRICK administrator account.
+          </p>
+
+          <form onSubmit={handleUpdatePassword}>
+            <label htmlFor="recovery-password">New password</label>
+            <input
+              id="recovery-password"
+              type="password"
+              value={recoveryPassword}
+              onChange={(event) => setRecoveryPassword(event.target.value)}
+              placeholder="At least 8 characters"
+              minLength={8}
+              autoComplete="new-password"
+              required
+            />
+
+            <label htmlFor="recovery-password-confirm">Confirm new password</label>
+            <input
+              id="recovery-password-confirm"
+              type="password"
+              value={recoveryPasswordConfirm}
+              onChange={(event) => setRecoveryPasswordConfirm(event.target.value)}
+              placeholder="Enter the new password again"
+              minLength={8}
+              autoComplete="new-password"
+              required
+            />
+
+            {error && <p className="admin-error">{error}</p>}
+            {recoveryNotice && <p className="admin-notice">{recoveryNotice}</p>}
+
+            <button type="submit" className="admin-login-button">
+              Update password <span>↗</span>
+            </button>
+          </form>
+
+          <a
+            href="/admin"
+            className="admin-back-link"
+            onClick={(event) => {
+              event.preventDefault();
+              setRecoveryMode(false);
+              setError('');
+              setRecoveryNotice('');
+              window.history.replaceState({}, document.title, '/admin');
+            }}
+          >
+            ← Back to sign in
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   if (!session) {
     return (
       <div className="admin-login-page">
@@ -407,9 +542,27 @@ function Admin() {
             />
 
             {error && <p className="admin-error">{error}</p>}
+            {recoveryNotice && <p className="admin-notice">{recoveryNotice}</p>}
 
             <button type="submit" className="admin-login-button">
               Sign in <span>↗</span>
+            </button>
+
+            <button
+              type="button"
+              className="admin-back-link"
+              onClick={handleForgotPassword}
+              style={{
+                display: 'block',
+                width: '100%',
+                marginTop: '14px',
+                border: 'none',
+                background: 'transparent',
+                cursor: 'pointer',
+                font: 'inherit',
+              }}
+            >
+              Forgot password?
             </button>
           </form>
 
