@@ -5,66 +5,6 @@ import { useEffect, useState } from 'react';
 import './App.css';
 import { supabase } from './supabase';
 
-// DEMONSTRATION DATA — replace with approved real listings before launch.
-const sampleProperties = [
-  {
-    id: 1,
-    title: 'Luxury Family Apartment',
-    city: 'Gurugram',
-    locality: 'Golf Course Road',
-    listingType: 'Buy',
-    category: 'Apartment',
-    price: '₹1.5 Crore',
-    priceValue: 15000000,
-    bedrooms: 3,
-    area: '1,850 sq. ft.',
-    image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85',
-    isDemo: true,
-  },
-  {
-    id: 2,
-    title: 'Modern Independent House',
-    city: 'Delhi',
-    locality: 'Dwarka',
-    listingType: 'Buy',
-    category: 'Independent House',
-    price: '₹2.4 Crore',
-    priceValue: 24000000,
-    bedrooms: 4,
-    area: '2,400 sq. ft.',
-    image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85',
-    isDemo: true,
-  },
-  {
-    id: 3,
-    title: 'Premium Rental Apartment',
-    city: 'Noida',
-    locality: 'Sector 150',
-    listingType: 'Rent',
-    category: 'Apartment',
-    price: '₹35,000 / month',
-    priceValue: 35000,
-    bedrooms: 2,
-    area: '1,200 sq. ft.',
-    image: 'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85',
-    isDemo: true,
-  },
-  {
-    id: 4,
-    title: 'Commercial Office Space',
-    city: 'Gurugram',
-    locality: 'Cyber City',
-    listingType: 'Rent',
-    category: 'Commercial',
-    price: '₹85,000 / month',
-    priceValue: 85000,
-    bedrooms: null,
-    area: '1,500 sq. ft.',
-    image: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=85',
-    isDemo: true,
-  },
-];
-
 const propertyCategories = [
   {
     title: 'Apartments',
@@ -178,7 +118,6 @@ function mapDatabaseProperty(row, image) {
       ? `${Number(row.area_sqft).toLocaleString('en-IN')} sq. ft.`
       : 'Area not specified',
     image: image || fallbackImage,
-    isDemo: false,
   };
 }
 
@@ -281,17 +220,8 @@ function App() {
     };
   }, []);
 
-  const usingSamples =
-    !loadingProperties && liveProperties.length === 0;
-
-  const propertiesToDisplay =
-    liveProperties.length > 0
-      ? liveProperties
-      : loadingProperties
-        ? []
-        : sampleProperties;
-
-  const filteredProperties = propertiesToDisplay.filter((property) => {
+  // Only show real properties loaded from the database.
+  const filteredProperties = liveProperties.filter((property) => {
     const matchesListing =
       property.listingType === filters.listingType;
 
@@ -590,15 +520,9 @@ function App() {
           )}
 
           {propertyLoadError && (
-            <p className="property-data-notice">
-              We couldn't load live listings. Demonstration listings are shown
-              instead.
-            </p>
-          )}
-
-          {usingSamples && !propertyLoadError && (
-            <p className="property-data-notice">
-              Demonstration listings — these are not real properties.
+            <p className="property-data-notice" role="alert">
+              We couldn't load properties right now. Please try again in a
+              little while.
             </p>
           )}
 
@@ -607,23 +531,15 @@ function App() {
               {sortedProperties.map((property) => (
                 <article className="property-card" key={property.id}>
                   <a
-                    href={
-                      !property.isDemo && property.slug
-                        ? `/property?slug=${encodeURIComponent(property.slug)}`
-                        : undefined
-                    }
+                    href={`/property?slug=${encodeURIComponent(property.slug)}`}
                     className="property-card-link"
                     style={{
                       display: 'block',
                       color: 'inherit',
                       textDecoration: 'none',
-                      cursor: !property.isDemo ? 'pointer' : 'default',
+                      cursor: 'pointer',
                     }}
-                    onClick={(event) => {
-                      if (property.isDemo || !property.slug) {
-                        event.preventDefault();
-                      }
-                    }}
+
                   >
                     <div className="property-image">
                       <img
@@ -639,9 +555,6 @@ function App() {
                         {property.listingType}
                       </span>
 
-                      {property.isDemo && (
-                        <span className="sample-badge">Sample listing</span>
-                      )}
                     </div>
 
                     <div className="property-details">
@@ -660,11 +573,9 @@ function App() {
                         <span>{property.category}</span>
                       </div>
 
-                      {!property.isDemo && (
-                        <span className="property-view-link">
-                          View property details ↗
-                        </span>
-                      )}
+                      <span className="property-view-link">
+                        View property details ↗
+                      </span>
                     </div>
                   </a>
                 </article>
@@ -673,12 +584,24 @@ function App() {
           ) : (
             !loadingProperties && (
               <div className="no-results">
-                <p className="eyebrow">NO MATCHES JUST YET</p>
-                <h3>Let's broaden the search.</h3>
-                <p>Try another location, category or budget.</p>
-                <button type="button" className="dark-button" onClick={clearFilters}>
-                  Reset search
-                </button>
+                <p className="eyebrow">
+                  {liveProperties.length === 0 ? 'NO LISTINGS AVAILABLE' : 'NO MATCHES JUST YET'}
+                </p>
+                <h3>
+                  {liveProperties.length === 0
+                    ? 'New properties are coming soon.'
+                    : "Let's broaden the search."}
+                </h3>
+                <p>
+                  {liveProperties.length === 0
+                    ? 'Please check back soon or contact BRICK for assistance.'
+                    : 'Try another location, category or budget.'}
+                </p>
+                {liveProperties.length > 0 && (
+                  <button type="button" className="dark-button" onClick={clearFilters}>
+                    Reset search
+                  </button>
+                )}
               </div>
             )
           )}
